@@ -1,3 +1,4 @@
+import json
 import logging
 
 from PyQt5.QtCore import QObject, QTimer, pyqtSignal
@@ -18,6 +19,9 @@ class LightEngineJBD4020Controller(QObject):
 
     # True = protecting, False = recovered
     temp_event = pyqtSignal(bool)
+    fps_options_list = [60]
+    fps_options_dict = {"fps": fps_options_list}
+    dev_name = "jbd4020"
 
     def __init__(
         self,
@@ -41,6 +45,7 @@ class LightEngineJBD4020Controller(QObject):
         self.sysfs_flip = base / "flip"
         self.sysfs_mirror = base / "mirror"
         self.sysfs_offset = base / "offset"
+        self.sysfs_fps = base / "fps"
 
         # persist folder
         self.path_persist = Path(PERSIST_CONFIG_URI_PATH)
@@ -61,6 +66,7 @@ class LightEngineJBD4020Controller(QObject):
         self.path_offset_r = self.path_persist / "persis_le_offset_r"
         self.path_offset_g = self.path_persist / "persis_le_offset_g"
         self.path_offset_b = self.path_persist / "persis_le_offset_b"
+        self.path_fps = self.path_persist / "persis_fps"
 
         # temp protection state
         self.temp_protecting = 1
@@ -153,6 +159,7 @@ class LightEngineJBD4020Controller(QObject):
             self.path_current_r, self.path_current_g, self.path_current_b,
             self.path_flip, self.path_mirror,
             self.path_offset_r, self.path_offset_g, self.path_offset_b,
+            self.path_fps,
         ]:
             self._touch_if_missing(p)
 
@@ -262,6 +269,22 @@ class LightEngineJBD4020Controller(QObject):
             offset[f"{color}v"] = v
 
         return offset
+
+    def get_fps(self) -> int:
+        log.debug("Le get_fps")
+        fps = str(60)
+        log.debug(f"fps = {fps}")
+        return int(fps.strip())
+
+    def get_fps_options(self) -> str:
+        log.debug("Le get_fps_options")
+        fps_json_string = json.dumps(self.fps_options_dict, indent=4)
+        return fps_json_string
+
+    def get_name(self) -> str:
+        log.debug("Le get_name")
+        return self.dev_name
+
     def _parse_key_value_lines(self, text: str, cast_int: bool) -> dict:
         d = {}
         for line in text.splitlines():
@@ -377,6 +400,11 @@ class LightEngineJBD4020Controller(QObject):
                 pass
 
         return ok
+
+    def set_fps(self, fps: int) -> bool:
+        log.debug(f"[LE] set_fps fps={fps}")
+        log.debug("JBD4040 could not set fps right now")
+        return False
 
     # -------------------------
     # Temperature protection

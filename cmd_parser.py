@@ -121,6 +121,38 @@ class CmdParser(QObject):
         reply = ";".join(f"{k}:{v}" for k, v in data.items())
         self.unix_data_ready_to_send.emit(reply)
 
+    def le_get_fps(self, data: dict):
+        log.debug(f"data : {data}")
+        payload = self.le.get_fps()
+        log.debug(f"payload : {payload}")
+
+        data['src'], data['dst'] = data['dst'], data['src']
+        data['data'] = payload
+
+        reply = ";".join(f"{k}:{v}" for k, v in data.items())
+        self.unix_data_ready_to_send.emit(reply)
+
+    def le_get_fps_options(self, data: dict):
+        log.debug(f"data : {data}")
+        payload = self.le.get_fps_options()
+
+
+        data['src'], data['dst'] = data['dst'], data['src']
+        data['data'] = payload
+
+        reply = ";".join(f"{k}:{v}" for k, v in data.items())
+        self.unix_data_ready_to_send.emit(reply)
+
+    def le_get_name(self, data: dict):
+        log.debug(f"data : {data}")
+        payload = self.le.get_name()
+
+        data['src'], data['dst'] = data['dst'], data['src']
+        data['data'] = payload
+
+        reply = ";".join(f"{k}:{v}" for k, v in data.items())
+        self.unix_data_ready_to_send.emit(reply)
+
     def le_set_brightness(self, data: dict):
         raw = data.get("data", "")
 
@@ -254,6 +286,17 @@ class CmdParser(QObject):
 
         reply = ";".join(f"{k}:{v}" for k, v in data.items())
         self.unix_data_ready_to_send.emit(reply)
+
+    def le_set_fps(self, data: dict):
+        raw = data.get("data", "")
+        ok = self.le.set_fps(int(raw.strip()))
+
+        data['src'], data['dst'] = data['dst'], data['src']
+        data['data'] = raw
+        data['status'] = "OK" if ok else "NG"
+
+        reply = ";".join(f"{k}:{v}" for k, v in data.items())
+        self.unix_data_ready_to_send.emit(reply)
         
     cmd_function_map = {
         LE_GET_SW_VERSION: le_get_sw_version,
@@ -265,10 +308,14 @@ class CmdParser(QObject):
         LE_GET_MIRROR: le_get_mirror,
         LE_GET_FLIP: le_get_flip,
         LE_GET_OFFSET: le_get_offset,
+        LE_GET_FPS: le_get_fps,
+        LE_GET_FPS_OPTIONS: le_get_fps_options,
+        LE_GET_NAME: le_get_name,
 
         LE_SET_BRIGHTNESS: le_set_brightness,
         LE_SET_CURRENT: le_set_current,
         LE_SET_MIRROR: le_set_mirror,
         LE_SET_FLIP: le_set_flip,
         LE_SET_OFFSET: le_set_offset,
+        LE_SET_FPS: le_set_fps,
     }
