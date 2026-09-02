@@ -1,8 +1,8 @@
 """Software version"""
 Version_PN = "LE"
 Version_Year = '2026'
-Version_Month = '07'
-Version_Date = '17'
+Version_Month = '09'
+Version_Date = '02'
 Version_Major = "01"
 Version_Minor = "00"
 Version_Patch = "00"
