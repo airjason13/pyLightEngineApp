@@ -43,7 +43,7 @@ class AsyncWorker(QObject):
     def send_to_msg_server(self, send_data:str):
         log.debug("send_data:%s", send_data)
         self._periodic_unix_msg(send_data.encode())
-
+ 
     async def start_all_server_client(self):
 
         log.debug("start_all_server_client")

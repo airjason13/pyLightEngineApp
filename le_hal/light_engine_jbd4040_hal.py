@@ -342,7 +342,7 @@ class LightEngineJBD4040Controller(QObject):
             self.path_flip.write_text(v)
         except Exception:
             pass
-        return self._safe_write(self.sysfs_flip, f"r {v}")
+        return self._safe_write(self.sysfs_flip, f"{v}")
 
     def set_mirror(self, enable: int) -> bool:
         if not self.sysfs_mirror.exists():
@@ -352,7 +352,7 @@ class LightEngineJBD4040Controller(QObject):
             self.path_mirror.write_text(v)
         except Exception:
             pass
-        return self._safe_write(self.sysfs_mirror, f"r {v}")
+        return self._safe_write(self.sysfs_mirror, f"{v}")
 
     def set_offset(self, ch: str, en: str, h: str, v: str) -> bool:
         """
