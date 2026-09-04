@@ -175,8 +175,8 @@ class LightEngineJBD4040Controller(QObject):
         self._restore_simple_rgb(self.path_current_b, self.sysfs_current, "b")
 
         # flip / mirror restore
-        self._restore_flag(self.path_flip, self.sysfs_flip)
-        self._restore_flag(self.path_mirror, self.sysfs_mirror)
+        self._restore_flag_flip_mirror(self.path_flip, self.sysfs_flip)
+        self._restore_flag_flip_mirror(self.path_mirror, self.sysfs_mirror)
 
         # offset restore
         self._restore_offset(self.path_offset_r, self.sysfs_offset, "r")
@@ -188,6 +188,15 @@ class LightEngineJBD4040Controller(QObject):
         if not value:
             return
         self._safe_write(sysfs, f"{ch} {value}")
+
+    def _restore_flag_flip_mirror(self, persist: Path, sysfs: Path) -> None:
+        # sysfs may not exist on some build -> skip
+        if not sysfs.exists():
+            return
+        value = self._safe_read(persist)
+        if value not in ("0", "1"):
+            return
+        self._safe_write(sysfs, f"{value}")
 
     def _restore_flag(self, persist: Path, sysfs: Path) -> None:
         # sysfs may not exist on some build -> skip
