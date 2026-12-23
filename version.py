@@ -2,7 +2,7 @@
 Version_PN = "LE"
 Version_Year = '2026'
 Version_Month = '12'
-Version_Date = '15'
+Version_Date = '21'
 Version_Major = "01"
 Version_Minor = "00"
 Version_Patch = "00"

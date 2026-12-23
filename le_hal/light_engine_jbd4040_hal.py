@@ -42,6 +42,7 @@ class LightEngineJBD4040Controller(QObject):
         self.sysfs_luminance = base / "luminance"
         self.sysfs_current = base / "current"
         self.sysfs_temperature = base / "temperature"
+        self.sysfs_avee = base / "avee"  # Kernel panel-jbd4040 AVEE (-2.2V) sysfs control
         self.sysfs_flip = base / "flip"
         self.sysfs_mirror = base / "mirror"
         self.sysfs_offset = base / "offset"
@@ -70,17 +71,26 @@ class LightEngineJBD4040Controller(QObject):
         self.path_fps = self.path_persist / "persis_le_fps"
 
         # temp protection state
-        self.temp_protecting = 1
+        # Sync initial protection state with kernel AVEE sysfs when available
+        # (avoids missing over-temp cutoff if app starts when panel is already 46~54°C with AVEE ON)
+        if self.sysfs_avee.exists():
+            avee_state = self._safe_read(self.sysfs_avee)
+            self.temp_protecting = 1 if avee_state == "0" else 0
+        else:
+            self.temp_protecting = 1
         self.temp_limit_hi = int(temp_limit_hi)
         self.temp_limit_lo = int(temp_limit_lo)
 
-        # GPIO (-2V) control
+        # GPIO (-2V) control (fallback only when kernel sysfs avee is not available)
         self.gpio_chip = None
         self.gpio_offset = int(n2v_gpio_offset)
         self.gpio_settings = None
         self.gpiochip_path = gpiochip
-        log.debug("ready to init_gpio")
-        self._init_gpio()
+        if not self.sysfs_avee.exists():
+            log.debug("sysfs avee not found, fallback to init_gpio")
+            self._init_gpio()
+        else:
+            log.debug(f"Using kernel sysfs for AVEE control: {self.sysfs_avee}")
 
         # restore persisted states (do NOT crash if sysfs missing)
         self.restore_all()
@@ -108,6 +118,14 @@ class LightEngineJBD4040Controller(QObject):
             self.gpio_settings = None
 
     def _n2v_on_off(self, on: bool) -> None:
+        # Prefer kernel panel-jbd4040 sysfs node to avoid gpiod EBUSY conflict
+        if self.sysfs_avee.exists():
+            val = "1" if on else "0"
+            ok = self._safe_write(self.sysfs_avee, val)
+            if not ok:
+                log.warning(f"[LE] sysfs avee set ({val}) failed: {self.sysfs_avee}")
+            return
+
         if self.gpio_chip is None or self.gpio_settings is None:
             # allow running on host or without permission
             return
@@ -438,9 +456,11 @@ class LightEngineJBD4040Controller(QObject):
             return
 
         try:
-            tr = int(temps.get("R"))
-            tg = int(temps.get("G"))
-            tb = int(temps.get("B"))
+            # panel-jbd4040 sysfs temperature outputs 2-decimal floats (e.g., "56.25"),
+            # so parse with float() instead of int() to avoid ValueError skipping thermal cutoff
+            tr = float(temps.get("R"))
+            tg = float(temps.get("G"))
+            tb = float(temps.get("B"))
         except Exception:
             return
 
